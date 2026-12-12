@@ -7,6 +7,9 @@ export type WorldInfo = {
   label: string;
   status: '典藏' | '持续迭代';
   revision: string;
+  /** Present for an independent volume that belongs to a world; it is not a world of its own. */
+  parentId?: string;
+  group?: string;
   maps: { name: string; revision: string; url: string; alt: string }[];
 };
 export type WorldSource = WorldInfo & { markdown: string };

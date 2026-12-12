@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWorlds } from './useWorlds';
 import { getPosition } from './storage';
-import { restoreChapter } from './content';
+import { resolveDocumentLink, restoreChapter } from './content';
 import { Library } from './components/Library';
 import { Reader, type NavigationTarget } from './components/Reader';
 import { SearchDialog } from './components/SearchDialog';
@@ -28,6 +28,18 @@ export default function App() {
   const restored = world ? restoreChapter(world, getPosition(world.id)) : undefined;
   const chapter = world?.chapters.find(chapter => chapter.id === route.chapterId) ?? restored?.chapter;
 
+  const family = world ? worlds.filter(item => item.id === (world.parentId ?? world.id) || item.parentId === (world.parentId ?? world.id)) : [];
+  function openDocument(id: string, anchor = '') {
+    const selected = worlds.find(item => item.id === id);
+    if (!selected) { setNotice('找不到链接的文档。'); return; }
+    const section = anchor ? selected.chapters.flatMap(item => item.sections.map(value => ({ chapter: item, value }))).find(({ value }) => value.id === anchor || value.title === anchor || value.title.toLowerCase().replace(/\s+/g, '-') === anchor) : undefined;
+    if (section) navigate(id, { chapterId: section.chapter.id, sectionId: section.value.id });
+    else navigate(id, { chapterId: restoreChapter(selected, getPosition(id)).chapter.id, resume: true });
+  }
+  function followLink(href: string) {
+    const resolved = world ? resolveDocumentLink(world.id, href, worlds) : undefined;
+    if (resolved) openDocument(resolved.world.id, resolved.anchor); else setNotice('找不到链接的文档。');
+  }
   function navigate(worldId: string, value: NavigationTarget = {}) {
     const params = new URLSearchParams();
     if (worldId) params.set('world', worldId);
@@ -65,7 +77,7 @@ export default function App() {
   useEffect(() => { if (!notice) return; const timeout = setTimeout(() => setNotice(''), 6000); return () => clearTimeout(timeout); }, [notice]);
 
   return <>
-    {world && chapter ? <Reader key={world.id} world={world} chapter={chapter} target={target} status={status} mode={mode} onLibrary={() => navigate('')} onSearch={() => setSearch(true)} onNavigate={value => navigate(world.id, value)} /> : <Library worlds={worlds} status={status} mode={mode} onOpen={id => { const selected = worlds.find(world => world.id === id)!; navigate(id, { chapterId: restoreChapter(selected, getPosition(id)).chapter.id, resume: true }); }} onSearch={() => setSearch(true)} />}
+    {world && chapter ? <Reader key={world.id} world={world} family={family} onLink={followLink} onOpenDocument={id => openDocument(id)} chapter={chapter} target={target} status={status} mode={mode} onLibrary={() => navigate('')} onSearch={() => setSearch(true)} onNavigate={value => navigate(world.id, value)} /> : <Library worlds={worlds.filter(item => !item.parentId)} status={status} mode={mode} onOpen={id => openDocument(id)} onSearch={() => setSearch(true)} />}
     {search ? <SearchDialog worlds={worlds} onClose={() => setSearch(false)} onChoose={hit => navigate(hit.worldId, { chapterId: hit.chapterId, sectionId: hit.sectionId, sourceOffset: hit.sourceOffset })} /> : null}
     {status === 'offline' ? <div className="connection-notice" role="status"><span>{error || '连接已中断，正在尝试重新同步。'}</span><button onClick={refresh}>重试</button></div> : null}
     {notice ? <div className="toast" role="status">{notice}<button className="icon-button" aria-label="关闭提示" onClick={() => setNotice('')}><Icon name="close" size={17} /></button></div> : null}

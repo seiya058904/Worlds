@@ -93,6 +93,7 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .disclosure.expanded svg { transform: none; }
 .disclosure:hover { color: var(--blue); }
 .sidebar-footer { padding: 22px 31px 31px; background: var(--chrome); }
+.related-title { padding: 4px 15px 8px; color: var(--muted); font-size: 15px; letter-spacing: .08em; }
 .toc-empty { color: var(--muted); font-size: 15px; padding: 12px; }
 .mobile-close, .sidebar-backdrop { display: none; }
 .reading-scroll { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }

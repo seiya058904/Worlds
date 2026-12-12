@@ -25,7 +25,7 @@ function sourceAnnotations(chapter: Chapter) {
   };
 }
 
-export const MarkdownBody = memo(function MarkdownBody({ world, chapter, onMap, onAnchor }: { world: ParsedWorld; chapter: Chapter; onMap: (image: { url: string; alt: string }) => void; onAnchor: (chapterId: string, sectionId: string) => void }) {
+export const MarkdownBody = memo(function MarkdownBody({ world, chapter, onMap, onAnchor, onLink }: { world: ParsedWorld; chapter: Chapter; onMap: (image: { url: string; alt: string }) => void; onAnchor: (chapterId: string, sectionId: string) => void; onLink?: (href: string) => void }) {
   const annotations = useMemo(() => [sourceAnnotations(chapter)], [chapter]);
   return <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={annotations} skipHtml components={{
     table: ({ node: _node, children, ...props }) => <div className="table-scroll" role="region" aria-label="设定表格" tabIndex={0}><table {...props}>{children}</table></div>,
@@ -45,6 +45,7 @@ export const MarkdownBody = memo(function MarkdownBody({ world, chapter, onMap, 
         }
       }}>{children}</a>;
       if (href && /^https?:\/\//.test(href)) return <a {...props} href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+      if (href && onLink && /\.md(#|$)/i.test(href) && !/^[a-z][a-z\d+.-]*:/i.test(href)) return <a {...props} href={href} onClick={event => { event.preventDefault(); onLink(href); }}>{children}</a>;
       return <span>{children}</span>;
     },
   }}>{chapter.markdown}</Markdown>;

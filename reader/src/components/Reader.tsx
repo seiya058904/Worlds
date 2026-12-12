@@ -10,7 +10,7 @@ import { paragraphFingerprint, readingAnchor } from '../content';
 const MapViewer = lazy(() => import('./MapViewer'));
 
 export type NavigationTarget = { chapterId?: string; sectionId?: string; sourceOffset?: number; nonce?: number; resume?: boolean };
-export function Reader({ world, chapter, target, status, mode, onLibrary, onSearch, onNavigate }: { world: ParsedWorld; chapter: Chapter; target: NavigationTarget; status: SyncStatus; mode: SourceMode; onLibrary: () => void; onSearch: () => void; onNavigate: (value: NavigationTarget) => void }) {
+export function Reader({ world, family, chapter, target, status, mode, onLibrary, onSearch, onNavigate, onLink, onOpenDocument }: { world: ParsedWorld; family: ParsedWorld[]; chapter: Chapter; target: NavigationTarget; status: SyncStatus; mode: SourceMode; onLibrary: () => void; onSearch: () => void; onNavigate: (value: NavigationTarget) => void; onLink: (href: string) => void; onOpenDocument: (id: string) => void }) {
   const viewport = useRef<HTMLElement>(null);
   const article = useRef<HTMLElement>(null);
   const [preferences, setPreferences] = useState(getPreferences);
@@ -114,14 +114,14 @@ export function Reader({ world, chapter, target, status, mode, onLibrary, onSear
       if (narrow) setMobileToc(value => !value);
       else { capture(); setHideSidebar(value => !value); }
     }}><Icon name="panel" size={25} /></button></div></header>
-    <Sidebar key={world.id} world={world} chapter={chapter} activeSection={activeSection} status={status} mode={mode} onChoose={(chapterId, sectionId) => choose({ chapterId, sectionId })} onClose={() => setMobileToc(false)} mobile={mobileToc} hidden={hideSidebar} />
+    <Sidebar key={world.id} world={world} family={family} onOpenDocument={id => { capture(); setMobileToc(false); onOpenDocument(id); }} chapter={chapter} activeSection={activeSection} status={status} mode={mode} onChoose={(chapterId, sectionId) => choose({ chapterId, sectionId })} onClose={() => setMobileToc(false)} mobile={mobileToc} hidden={hideSidebar} />
     <main className="reading-scroll" ref={viewport} tabIndex={-1} onScroll={() => {
       cancelAnimationFrame(scrollFrame.current);
       scrollFrame.current = requestAnimationFrame(() => {
         const now = Date.now(); capture(now - lastSaved.current > 250);
         if (now - lastSaved.current > 250) lastSaved.current = now;
       });
-    }}><article ref={article} className={`reading-body ${preferences.font === 'sans' ? 'sans-body' : ''}`} style={{ '--reader-size': `${preferences.fontSize}px`, '--reader-leading': preferences.lineHeight } as CSSProperties}><MarkdownBody world={world} chapter={chapter} onMap={setMap} onAnchor={anchor} /></article></main>
+    }}><article ref={article} className={`reading-body ${preferences.font === 'sans' ? 'sans-body' : ''}`} style={{ '--reader-size': `${preferences.fontSize}px`, '--reader-leading': preferences.lineHeight } as CSSProperties}><MarkdownBody world={world} chapter={chapter} onMap={setMap} onAnchor={anchor} onLink={href => { capture(); onLink(href); }} /></article></main>
     <footer className="reading-footer"><span className="footer-chapter" title={chapter.title}>{chapter.title}</span><div className="chapter-progress"><input aria-label="本章阅读进度" type="range" min="0" max="1000" value={Math.round(progress * 1000)} onChange={event => { const scroller = viewport.current; if (scroller) scroller.scrollTop = Number(event.target.value) / 1000 * (scroller.scrollHeight - scroller.clientHeight); }} style={{ '--progress': `${progress * 100}%` } as CSSProperties} /></div><div className="chapter-navigation"><button className="previous-chapter icon-button" aria-label="上一章" disabled={!chapterBefore} onClick={() => choose({ chapterId: chapterBefore.id })}><Icon name="back" size={19} /></button><button className="next-chapter" disabled={!chapterAfter} onClick={() => { if (chapterAfter) choose({ chapterId: chapterAfter.id }); }}>{chapterAfter ? <><span>下一章<span className="next-title"> · {chapterAfter.title}</span></span><Icon name="next" size={20} /></> : <span>已读至本书末尾</span>}</button></div></footer>
     {settings ? <PreferencesDialog preferences={preferences} onChange={updatePreferences} onClose={() => setSettings(false)} /> : null}
     {map ? <Suspense fallback={<div className="map-loading" role="status">正在打开地图…</div>}><MapViewer image={map} onClose={() => setMap(null)} /></Suspense> : null}

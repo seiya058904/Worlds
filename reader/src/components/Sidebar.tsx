@@ -28,7 +28,7 @@ function SectionRow({ node, active, onChoose, depth = 0, filter }: { node: TocNo
 }
 function matches(node: TocNode, query: string): boolean { return node.title.includes(query) || node.children.some(child => matches(child, query)); }
 
-export function Sidebar({ world, chapter, activeSection, status, mode, onChoose, onClose, mobile, hidden }: { world: ParsedWorld; chapter: Chapter; activeSection: string; status: SyncStatus; mode: SourceMode; onChoose: (chapterId: string, sectionId?: string) => void; onClose: () => void; mobile: boolean; hidden: boolean }) {
+export function Sidebar({ world, family, onOpenDocument, chapter, activeSection, status, mode, onChoose, onClose, mobile, hidden }: { world: ParsedWorld; family: ParsedWorld[]; onOpenDocument: (id: string) => void; chapter: Chapter; activeSection: string; status: SyncStatus; mode: SourceMode; onChoose: (chapterId: string, sectionId?: string) => void; onClose: () => void; mobile: boolean; hidden: boolean }) {
   const panel = useRef<HTMLElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -74,6 +74,7 @@ export function Sidebar({ world, chapter, activeSection, status, mode, onChoose,
       <div className="sidebar-heading"><h1>{world.label}</h1><button className="icon-button mobile-close" aria-label="收起目录" onClick={onClose}><Icon name="close" /></button></div>
       <label className="chapter-filter"><Icon name="search" size={19} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="查找章节" aria-label="查找章节" /></label>
       <nav className="toc-scroll">
+        {family.length > 1 ? <div className="toc-group related-docs"><p className="related-title">作品与档案</p><ul>{family.map(item => <li key={item.id}><div className={`toc-row chapter-row ${item.id === world.id ? 'active' : ''}`}><span className="disclosure-spacer" /><button className="toc-link" title={item.title} aria-current={item.id === world.id ? 'page' : undefined} onClick={() => item.id === world.id ? undefined : onOpenDocument(item.id)}>{item.parentId ? item.label : `${item.label}（主设定）`}</button></div></li>)}</ul></div> : null}
         {groups.map(([id, group]) => {
           const items = group.chapters.filter(item => !filter || item.title.includes(filter) || item.sections.some(section => section.title.includes(filter)));
           if (!items.length) return null;

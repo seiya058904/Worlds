@@ -36,7 +36,7 @@
 <a id="the-four-worlds"></a>
 ## 🗺️ The Four Worlds
 
-Four independent settings, each maintained as **one complete Markdown manuscript**. The original-language titles remain authoritative in the source files; the English names below are descriptive labels for readers.
+Four independent settings, each maintained as **one canonical Markdown manuscript**. The Star Federation additionally keeps its standalone stories and in-world archives as volumes under `worlds/星星联邦/`, reachable from its sidebar. The original-language titles remain authoritative in the source files; the English names below are descriptive labels for readers.
 
 <table>
   <tr>

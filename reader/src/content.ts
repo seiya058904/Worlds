@@ -65,6 +65,22 @@ export function parseWorld(source: WorldSource): ParsedWorld {
   return { ...source, chapters };
 }
 
+/** Resolve a relative Markdown link between world documents (ids join the path with `~`). */
+export function resolveDocumentLink(fromId: string, href: string, worlds: ParsedWorld[]): { world: ParsedWorld; anchor: string } | undefined {
+  const hash = href.indexOf('#');
+  let target: string, anchor = '';
+  try { target = decodeURIComponent(hash < 0 ? href : href.slice(0, hash)); anchor = hash < 0 ? '' : decodeURIComponent(href.slice(hash + 1)); } catch { return undefined; }
+  if (!target.endsWith('.md') || /^[a-z][a-z\d+.-]*:/i.test(target) || target.startsWith('/')) return undefined;
+  const stack = fromId.split('~').slice(0, -1);
+  for (const part of target.split('/')) {
+    if (part === '..') { if (!stack.pop()) return undefined; }
+    else if (part && part !== '.') stack.push(part);
+  }
+  const id = stack.join('~').slice(0, -3);
+  const world = worlds.find(item => item.id === id);
+  return world ? { world, anchor } : undefined;
+}
+
 export function searchWorlds(worlds: ParsedWorld[], query: string): SearchHit[] {
   const needle = query.trim().toLocaleLowerCase();
   if (!needle) return [];
@@ -73,7 +89,7 @@ export function searchWorlds(worlds: ParsedWorld[], query: string): SearchHit[] 
     const at = block.text.toLocaleLowerCase().indexOf(needle);
     if (at < 0) continue;
     const from = Math.max(0, at - 32);
-    hits.push({ worldId: world.id, worldTitle: world.label, chapterId: chapter.id, chapterTitle: chapter.title, sectionId: block.sectionId, sourceOffset: block.start - chapter.start, snippet: `${from ? '…' : ''}${block.text.slice(from, at + needle.length + 70)}${block.text.length > at + needle.length + 70 ? '…' : ''}` });
+    hits.push({ worldId: world.id, worldTitle: world.parentId ? `${world.parentId} · ${world.label}` : world.label, chapterId: chapter.id, chapterTitle: chapter.title, sectionId: block.sectionId, sourceOffset: block.start - chapter.start, snippet: `${from ? '…' : ''}${block.text.slice(from, at + needle.length + 70)}${block.text.length > at + needle.length + 70 ? '…' : ''}` });
     if (hits.length >= 100) return hits;
   }
   return hits;

@@ -122,10 +122,18 @@ test('traversal, encoded separators, external URLs, HTML and disallowed extensio
 test('当前所有文档与引用地图逐字节保留；书籍和地图数量随源文件变化', async () => {
   const directory = fileURLToPath(new URL('../../worlds', import.meta.url));
   const snapshot = await readSnapshot(directory, 'online');
-  const documents = (await readdir(directory, { withFileTypes: true })).filter(entry => entry.isFile() && !entry.name.startsWith('.') && entry.name.endsWith('.md')).map(entry => entry.name.slice(0, -3)).sort();
+  const list = async (folder: string) => (await readdir(path.join(directory, folder), { withFileTypes: true })).filter(entry => entry.isFile() && !entry.name.startsWith('.') && entry.name.endsWith('.md')).map(entry => entry.name.slice(0, -3));
+  const documents = await list('');
+  for (const parent of documents.slice()) {
+    // Volumes of a world: its index plus the explicitly allowed 作品/档案 folders.
+    if (await readdir(path.join(directory, parent)).then(() => true, () => false)) for (const name of await list(parent)) if (name === '作品索引') documents.push(`${parent}~${name}`);
+    for (const group of ['作品', '档案']) if (await readdir(path.join(directory, parent, group)).then(() => true, () => false)) for (const name of await list(path.join(parent, group))) documents.push(`${parent}~${group}~${name}`);
+  }
+  documents.sort();
   assert.deepEqual(snapshot.worlds.map(world => world.id).sort(), documents);
+  assert.deepEqual(snapshot.worlds.filter(world => !world.parentId).map(world => world.id), ['人界', '西幻世界', '星星联邦', '宋世江湖']);
   assert.deepEqual([...snapshot.assets.keys()].sort(), [...new Set(snapshot.worlds.flatMap(world => world.maps.map(map => map.name)))].sort());
-  for (const world of snapshot.worlds) assert.deepEqual(Buffer.from(world.markdown, 'utf8'), await readFile(path.join(directory, `${world.id}.md`)));
+  for (const world of snapshot.worlds) assert.deepEqual(Buffer.from(world.markdown, 'utf8'), await readFile(path.join(directory, `${world.id.replaceAll('~', '/')}.md`)));
   for (const [name, asset] of snapshot.assets) assert.deepEqual(asset.bytes, await readFile(path.join(directory, name)));
   const manifest = manifestFor(snapshot, 'online');
   assert.ok(manifest.worlds.every(info => !info.source.includes('/api/') && info.maps.every(map => !map.url.includes('/api/'))));
