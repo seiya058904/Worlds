@@ -1,8 +1,8 @@
-<h1 align="center">🌌 Worlds</h1>
-
 <p align="center">
-  <img src="readme-cover.svg" width="100%" alt="An original celestial atlas with four symbolic worlds" />
+  <a href="https://seiya058904.github.io/Worlds/"><img src="readme-cover.svg" width="100%" alt="Worlds — Four manuscript portals: the Human Realm, the Fantasy World, the Star Federation and Song-era Jianghu." /></a>
 </p>
+
+<h1 align="center">🌌 Worlds</h1>
 
 <p align="center">
   <strong>Four universes. Countless histories. One living archive.</strong>
